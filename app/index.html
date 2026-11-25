@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NusaStat — Portal Statistik Nasional Indonesia</title>
+<meta name="description" content="Portal statistik nasional Indonesia: penduduk, ekonomi, tenaga kerja, harga, dan wilayah. Data resmi BPS, grafik interaktif, dan tabel yang dapat diurutkan.">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="#/">
+      <span class="brand-mark" aria-hidden="true">NS</span>
+      <span class="brand-text"><strong>NusaStat</strong><small>Portal Statistik Nasional · Indonesia</small></span>
+    </a>
+    <nav class="mainnav" aria-label="Navigasi utama">
+      <a href="#/" data-nav="home">Beranda</a>
+      <a href="#/ekonomi" data-nav="ekonomi">Ekonomi</a>
+      <a href="#/penduduk" data-nav="penduduk">Penduduk</a>
+      <a href="#/tenaga-kerja" data-nav="tenaga-kerja">Tenaga Kerja</a>
+      <a href="#/harga" data-nav="harga">Harga</a>
+      <a href="#/wilayah" data-nav="wilayah">Wilayah</a>
+      <a href="#/indikator" data-nav="indikator">Jelajah Indikator</a>
+      <a href="#/tentang" data-nav="tentang">Tentang</a>
+    </nav>
+    <form class="topsearch" id="topsearch" role="search" aria-label="Cari indikator">
+      <label class="sr-only" for="q">Cari indikator atau provinsi</label>
+      <input id="q" name="q" type="search" placeholder="Cari indikator, provinsi…" autocomplete="off">
+      <button type="submit">Cari</button>
+    </form>
+  </div>
+</header>
+<div class="ticker" aria-label="Indikator terbaru">
+  <div class="wrap ticker-in" id="ticker"></div>
+</div>
+<main class="wrap" id="view" aria-live="polite"></main>
+<footer class="footer">
+  <div class="wrap footer-in">
+    <div>
+      <strong>NusaStat</strong> — Portal Statistik Nasional Indonesia<br>
+      Angka-angka di situs ini bersumber dari Badan Pusat Statistik (BPS) dan disajikan
+      kembali dengan desain orisinal. Angka dibulatkan; lihat halaman Tentang untuk catatan metodologi.
+    </div>
+    <div class="footer-links">
+      <a href="#/tentang">Tentang &amp; Metodologi</a>
+      <a href="#/indikator">Jelajah Indikator</a>
+      <a href="#/wilayah">Data 38 Provinsi</a>
+    </div>
+    <div class="footer-note">Data terakhir diperbarui: November 2026 · Tahun acuan 2024<br>Semua grafik digambar dari data di situs ini — tanpa unduhan dari luar.</div>
+  </div>
+</footer>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
