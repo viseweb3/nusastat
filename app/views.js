@@ -56,6 +56,20 @@ function deltaText(key, year = 2025) {
   return `${sign}${fmt(d)} poin dari ${year - 1} (${fmt(prev)})`;
 }
 
+// Ringkasan inflasi yang dihitung dari data, bukan ditulis tangan:
+// tahun inflasi tertinggi/terendah 2019–2025 dan rata-ratanya.
+function inflasiInsight() {
+  const vals = YEARS.map((y) => [y, SERIES.inflasi.values[y]]).filter(([, v]) => v !== null && v !== undefined);
+  if (vals.length === 0) return '';
+  const max = vals.reduce((a, b) => (b[1] > a[1] ? b : a));
+  const min = vals.reduce((a, b) => (b[1] < a[1] ? b : a));
+  const avg = vals.reduce((s, [, v]) => s + v, 0) / vals.length;
+  return `<div class="card insight">
+    <h2>Yang menonjol dari data inflasi</h2>
+    <p>Inflasi tertinggi 2019–2025 terjadi pada <strong>${max[0]} (${fmt(max[1])}%)</strong>, terendah pada <strong>${min[0]} (${fmt(min[1])}%)</strong>, dengan rata-rata <strong>${fmt(avg)}%</strong> per tahun. Lonjakan 2022 sejalan dengan penyesuaian harga BBM bersubsidi, sedangkan 2024 mencatat inflasi tahunan terendah dalam periode ini.</p>
+  </div>`;
+}
+
 // ---------------- Beranda ----------------
 export function renderHome() {
   const html = `
@@ -124,6 +138,8 @@ export function renderEkonomi() {
     ${kpi('PDB per kapita 2024', '78,6', 'Rp juta', 'Naik dari Rp 75,0 jt (2023)', 'up')}
     ${kpi('Ekspor 2024', '264,7', 'US$ miliar', 'Naik dari US$ 258,8 miliar (2023)', 'up')}
   </div>
+
+  ${inflasiInsight()}
 
   <div class="card">
     <h2>Inflasi tahunan (IHK)</h2>
