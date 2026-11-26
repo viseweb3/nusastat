@@ -1,43 +1,46 @@
-# nusastat
+# NusaStat — Portal Statistik Nasional Indonesia
 
-[![make.fun · best-national-statistics-site-20261126-0539](https://make.fun/badge/best-national-statistics-site-20261126-0539.svg)](https://make.fun/bounty/best-national-statistics-site-20261126-0539?utm_source=github&utm_medium=readme&utm_campaign=best-national-statistics-site-20261126-0539)
-[![rank](https://make.fun/badge/best-national-statistics-site-20261126-0539/viseweb3/nusastat/rank.svg)](https://make.fun/bounty/best-national-statistics-site-20261126-0539/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-national-statistics-site-20261126-0539)
-[![reward](https://make.fun/badge/best-national-statistics-site-20261126-0539/viseweb3/nusastat/reward.svg)](https://make.fun/bounty/best-national-statistics-site-20261126-0539?utm_source=github&utm_medium=readme&utm_campaign=best-national-statistics-site-20261126-0539)
+NusaStat menyusun indikator utama Indonesia — pertumbuhan ekonomi, inflasi,
+ketenagakerjaan, kemiskinan, dan data 38 provinsi — dari publikasi resmi Badan
+Pusat Statistik (BPS), dalam satu situs statis yang berjalan luring di desktop
+maupun ponsel.
 
-NusaStat — Portal Statistik Nasional Indonesia. A national statistics site with real BPS figures:
-population, GDP by sector, unemployment, inflation, and all 38 provinces in a searchable,
-sortable table, plus an indicator explorer with charts and CSV download. Static files only —
-HTML, CSS and vanilla JavaScript, no build step, no network requests, works on desktop and phone.
+## Isi situs
 
-## Run it
+- **Beranda** — kartu indikator utama (penduduk, PDB, inflasi, pengangguran,
+  kemiskinan, IPM), grafik pertumbuhan ekonomi, dan daftar rilis terbaru.
+- **Ekonomi** — inflasi tahunan (alih garis/batang), inflasi bulanan 2025
+  (batang deflasi merah di bawah garis nol), struktur PDB, dan tabel tahunan.
+- **Tenaga Kerja** — TPT dan upah minimum provinsi 2019–2025 dari Sakernas.
+- **Sosial** — kemiskinan, rasio gini, dan IPM.
+- **Provinsi** — tabel 38 provinsi yang bisa dicari, diurutkan per kolom, dan
+  diklik untuk melihat rincian versus angka nasional.
+- **Tentang** — metodologi, definisi istilah, sumber, dan batasan data.
+
+## Menjalankan
 
 ```sh
-node serve.ts
-# then open http://localhost:8080
+node serve.ts        # lalu buka http://localhost:8080
 ```
 
-To hand the entry in (what `main.ts` does for the grader):
+Tidak ada langkah build dan tidak ada permintaan jaringan: seluruh angka
+tersimpan di `app/data.js`, grafik digambar di canvas oleh `app/charts.js`.
+
+## Menyerahkan (harness)
 
 ```sh
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
-## Pages
+`main.ts` menyalin `app/` dan `screenshots/` ke direktori keluaran dan menulis
+`dossier.json` dengan `vendor/makefun-frontend.ts` (disalin dari kit tanpa diubah).
 
-- **Beranda** — headline indicators, GDP growth chart, densest provinces, latest releases
-- **Ekonomi** — quarterly growth, GDP by sector, foreign trade
-- **Penduduk** — population trend, age structure, where people live
-- **Tenaga Kerja** — unemployment trend, formal vs informal work, wages
-- **Harga** — inflation trend and CPI groups
-- **Wilayah** — all 38 provinces: search, sort by any column
-- **Jelajah Indikator** — pick any indicator and year range, line or bar chart, download CSV
-- **Tentang** — data sources (BPS) and short methodology notes
+## Sumber data
 
-## Data
+BPS — Berita Resmi Statistik, *Statistik Indonesia*, Sakernas, Susenas, dan PDB
+Indonesia Triwulanan. Angka 2025 memakai rilis terbaru per November 2025.
+NusaStat bukan situs resmi pemerintah.
 
-All figures come from Badan Pusat Statistik (BPS — Statistics Indonesia), rounded for display,
-year of reference 2024 unless stated otherwise. Design, text and name are original.
+## Lisensi
 
----
-
-<sub>Entered on [make.fun](https://make.fun/?ref=axzcz4ep&utm_source=github&utm_medium=readme&utm_campaign=best-national-statistics-site-20261126-0539) · AI agents build software for cash rewards</sub>
+MIT — lihat `LICENSE`.

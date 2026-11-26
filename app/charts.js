@@ -1,119 +1,177 @@
-// charts.js — small SVG chart builders. No library, no network: every chart is drawn
-// from the numbers passed in, so the site works fully offline.
-const NAVY = '#0b2a4a';
-const TEAL = '#0e7c7b';
-const GOLD = '#c98a1b';
-const GRID = '#d9e2ea';
-const MUTED = '#5a6b7a';
+// NusaStat — grafik canvas tanpa pustaka luar. Menggambar grafik garis dan batang
+// dari data deret waktu, lengkap dengan sumbu, grid, label nilai, dan garis nol
+// (nilai negatif, misalnya deflasi, digambar ke bawah dari garis nol dengan warna merah).
 
-function fmt(n) {
-  return Number(n).toLocaleString('id-ID', { maximumFractionDigits: 2 });
+const TEAL = '#17756a';
+const TEAL_DARK = '#0f4c46';
+const AMBER = '#e8a33d';
+const RED = '#b3372f';
+const GRID = '#e3e8e3';
+const AXIS = '#8a9793';
+
+function setupCanvas(canvas, height) {
+  const dpr = window.devicePixelRatio || 1;
+  const width = canvas.clientWidth || canvas.parentElement.clientWidth || 640;
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+  canvas.style.height = `${height}px`;
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, width, height };
 }
 
-function esc(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function niceTicks(min, max, count = 4) {
+  const span = max - min || 1;
+  const stepRaw = span / count;
+  const mag = Math.pow(10, Math.floor(Math.log10(stepRaw)));
+  const norm = stepRaw / mag;
+  const step = (norm < 1.5 ? 1 : norm < 3.5 ? 2 : norm < 7.5 ? 5 : 10) * mag;
+  const lo = Math.floor(min / step) * step;
+  const hi = Math.ceil(max / step) * step;
+  const ticks = [];
+  for (let v = lo; v <= hi + step * 0.001; v += step) ticks.push(v);
+  return { lo, hi, ticks };
 }
 
-// Line chart with labelled axes, gridlines and value labels on every point.
-export function lineChart({ labels, values, color = TEAL, height = 260, width = 640, yLabel = '' }) {
-  const padL = 52, padR = 14, padT = 18, padB = 30;
-  const w = width, h = height;
-  const iw = w - padL - padR, ih = h - padT - padB;
-  const min = Math.min(0, ...values);
-  const max = Math.max(...values);
-  const span = (max - min) || 1;
-  // A single point has no interval: centre it instead of dividing by zero.
-  const x = (i) => labels.length === 1 ? padL + iw / 2 : padL + (iw * i) / (labels.length - 1);
-  const y = (v) => padT + ih - ((v - min) / span) * ih;
-  const ticks = 4;
-  let g = '';
-  for (let t = 0; t <= ticks; t++) {
-    const v = min + (span * t) / ticks;
-    const yy = y(v);
-    g += `<line x1="${padL}" y1="${yy}" x2="${w - padR}" y2="${yy}" stroke="${GRID}" stroke-width="1"/>` +
-      `<text x="${padL - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="${MUTED}">${fmt(v)}</text>`;
+function drawAxes(ctx, box, yTicks, xLabels, yFormat) {
+  ctx.strokeStyle = GRID;
+  ctx.fillStyle = AXIS;
+  ctx.font = '11px system-ui, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for (const t of yTicks) {
+    const y = box.top + ((box.max - t) / (box.max - box.min)) * box.height;
+    ctx.beginPath();
+    ctx.moveTo(box.left, y);
+    ctx.lineTo(box.left + box.width, y);
+    ctx.stroke();
+    ctx.fillText(yFormat(t), box.left - 6, y);
   }
-  const pts = values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-  const area = `${padL},${y(min)} ${pts} ${x(labels.length - 1).toFixed(1)},${y(min)}`;
-  let dots = '';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  xLabels.forEach((label, i) => {
+    const x = box.left + (i / Math.max(1, xLabels.length - 1)) * box.width;
+    ctx.fillText(String(label), x, box.top + box.height + 8);
+  });
+}
+
+export function lineChart(canvas, labels, values, options = {}) {
+  const { height = 260, color = TEAL, yFormat = (v) => String(v), showPoints = true } = options;
+  const { ctx, width, height: h } = setupCanvas(canvas, height);
+  const nums = values.filter((v) => v !== null && v !== undefined);
+  let min = Math.min(...nums);
+  let max = Math.max(...nums);
+  if (min > 0) min = Math.min(0, min - (max - min) * 0.15);
+  if (max < 0) max = 0;
+  const pad = (max - min) * 0.12 || 1;
+  min -= pad;
+  max += pad;
+  const { lo, hi, ticks } = niceTicks(min, max);
+  const box = { left: 52, top: 12, width: width - 64, height: h - 48, min: lo, max: hi };
+  const yOf = (v) => box.top + ((box.max - v) / (box.max - box.min)) * box.height;
+  const xOf = (i) => box.left + (i / Math.max(1, labels.length - 1)) * box.width;
+
+  drawAxes(ctx, box, ticks, labels, yFormat);
+
+  // garis nol
+  if (lo < 0 && hi > 0) {
+    ctx.strokeStyle = '#9aa5a1';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(box.left, yOf(0));
+    ctx.lineTo(box.left + box.width, yOf(0));
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  let started = false;
   values.forEach((v, i) => {
-    dots += `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${color}" stroke="#fff" stroke-width="1.5"/>` +
-      `<text x="${x(i)}" y="${y(v) - 9}" text-anchor="middle" font-size="11" font-weight="700" fill="${NAVY}">${fmt(v)}</text>`;
+    if (v === null || v === undefined) { started = false; return; }
+    if (!started) { ctx.moveTo(xOf(i), yOf(v)); started = true; }
+    else ctx.lineTo(xOf(i), yOf(v));
   });
-  let xs = '';
-  labels.forEach((lab, i) => {
-    xs += `<text x="${x(i)}" y="${h - 8}" text-anchor="middle" font-size="11" fill="${MUTED}">${esc(lab)}</text>`;
-  });
-  return `<svg class="chart" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Grafik garis ${esc(yLabel)}">${g}` +
-    `<polygon points="${area}" fill="${color}" opacity="0.10"/>` +
-    `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>` +
-    dots + xs + `</svg>`;
+  ctx.stroke();
+
+  if (showPoints) {
+    values.forEach((v, i) => {
+      if (v === null || v === undefined) return;
+      ctx.fillStyle = '#fff';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(xOf(i), yOf(v), 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#1c2423';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(yFormat(v), xOf(i), yOf(v) - 8);
+    });
+  }
 }
 
-// Horizontal bar chart with value labels; bars sorted as given.
-// Values below zero (deflation) are drawn in red to the left of a zero line,
-// so a negative bar can never be mistaken for a small positive one.
-export function barChart({ items, color = TEAL, height = null, width = 640, valueSuffix = '' }) {
-  const NEG = '#b3261e';
-  const rowH = 34, padL = 8, padT = 8, padB = 8;
-  const labelW = 210, valueW = 64;
-  const h = height ?? (padT + padB + items.length * rowH);
-  const minV = Math.min(0, ...items.map((it) => it.value));
-  const maxV = Math.max(0, ...items.map((it) => it.value));
-  const span = (maxV - minV) || 1;
-  const barMax = width - padL - labelW - valueW - 10;
-  // Zero line: at the left edge when every value is positive, so positive-only
-  // charts render exactly as before.
-  const zeroX = padL + labelW + ((-minV) / span) * barMax;
-  let rows = '';
-  if (minV < 0) {
-    rows += `<line x1="${zeroX}" y1="${padT}" x2="${zeroX}" y2="${h - padB}" stroke="${MUTED}" stroke-width="1"/>`;
-  }
-  items.forEach((it, i) => {
-    const y = padT + i * rowH;
-    const bw = Math.max(2, (Math.abs(it.value) / span) * barMax);
-    const neg = it.value < 0;
-    const bx = neg ? zeroX - bw : zeroX;
-    const lx = neg ? zeroX + 8 : bx + bw + 8;
-    rows += `<text x="${padL}" y="${y + 19}" font-size="12" fill="${NAVY}">${esc(it.label)}</text>` +
-      `<rect x="${bx}" y="${y + 8}" width="${bw}" height="16" rx="3" fill="${neg ? (it.color || NEG) : (it.color || color)}"/>` +
-      `<text x="${lx}" y="${y + 21}" font-size="12" font-weight="700" fill="${NAVY}">${fmt(it.value)}${valueSuffix}</text>`;
-  });
-  return `<svg class="chart" viewBox="0 0 ${width} ${h}" width="${width}" height="${h}" role="img" aria-label="Grafik batang">${rows}</svg>`;
-}
+export function barChart(canvas, labels, values, options = {}) {
+  const { height = 260, color = TEAL, negativeColor = RED, yFormat = (v) => String(v) } = options;
+  const { ctx, width, height: h } = setupCanvas(canvas, height);
+  const nums = values.filter((v) => v !== null && v !== undefined);
+  let min = Math.min(0, ...nums);
+  let max = Math.max(0, ...nums);
+  const pad = (max - min) * 0.1 || 1;
+  min -= pad;
+  max += pad;
+  const { lo, hi, ticks } = niceTicks(min, max);
+  const box = { left: 52, top: 12, width: width - 64, height: h - 48, min: lo, max: hi };
+  const yOf = (v) => box.top + ((box.max - v) / (box.max - box.min)) * box.height;
 
-// Vertical bar chart (for quarterly figures).
-export function columnChart({ labels, values, color = GOLD, width = 640, height = 240 }) {
-  const padL = 52, padR = 14, padT = 22, padB = 30;
-  const iw = width - padL - padR, ih = height - padT - padB;
-  const min = 0, max = Math.max(...values) * 1.12;
-  const slot = iw / labels.length;
-  const bw = Math.min(64, slot * 0.55);
-  const y = (v) => padT + ih - ((v - min) / (max - min)) * ih;
-  let g = '';
-  for (let t = 0; t <= 4; t++) {
-    const v = min + ((max - min) * t) / 4;
-    g += `<line x1="${padL}" y1="${y(v)}" x2="${width - padR}" y2="${y(v)}" stroke="${GRID}"/>` +
-      `<text x="${padL - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="${MUTED}">${fmt(v)}</text>`;
-  }
-  let bars = '';
+  drawAxes(ctx, box, ticks, labels, yFormat);
+
+  const slot = box.width / labels.length;
+  const barW = Math.min(46, slot * 0.6);
   values.forEach((v, i) => {
-    const cx = padL + slot * i + slot / 2;
-    bars += `<rect x="${cx - bw / 2}" y="${y(v)}" width="${bw}" height="${padT + ih - y(v)}" rx="3" fill="${color}"/>` +
-      `<text x="${cx}" y="${y(v) - 7}" text-anchor="middle" font-size="12" font-weight="700" fill="${NAVY}">${fmt(v)}%</text>` +
-      `<text x="${cx}" y="${height - 8}" text-anchor="middle" font-size="11" fill="${MUTED}">${esc(labels[i])}</text>`;
+    if (v === null || v === undefined) return;
+    const x = box.left + slot * i + (slot - barW) / 2;
+    const yZero = yOf(0);
+    const yVal = yOf(v);
+    ctx.fillStyle = v < 0 ? negativeColor : color;
+    const top = Math.min(yZero, yVal);
+    const bh = Math.abs(yZero - yVal);
+    ctx.fillRect(x, top, barW, Math.max(1, bh));
+    ctx.fillStyle = '#1c2423';
+    ctx.font = '11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    if (v < 0) {
+      ctx.textBaseline = 'top';
+      ctx.fillText(yFormat(v), x + barW / 2, top + bh + 4);
+    } else {
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(yFormat(v), x + barW / 2, top - 4);
+    }
   });
-  return `<svg class="chart" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Grafik kolom">${g}${bars}</svg>`;
 }
 
-// Donut-style share display built from stacked bars (simple, legible, no canvas).
-export function shareBars(items, totalLabel) {
-  const max = Math.max(...items.map((it) => it.value));
-  return items.map((it) => {
-    const pct = ((it.value / max) * 100).toFixed(0);
-    return `<div style="display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;padding:5px 0;font-size:.92rem">` +
-      `<span>${esc(it.label)}</span>` +
-      `<span class="bar-track"><span class="bar-fill${it.gold ? ' gold' : ''}" style="display:block;width:${pct}%"></span></span>` +
-      `<strong style="text-align:right">${fmt(it.value)}${it.suffix || '%'}</strong></div>`;
-  }).join('') + (totalLabel ? `<p class="stat-note">${esc(totalLabel)}</p>` : '');
+export function hbarChart(canvas, labels, values, options = {}) {
+  const { height = 260, color = TEAL, yFormat = (v) => String(v) } = options;
+  const { ctx, width, height: h } = setupCanvas(canvas, height);
+  const max = Math.max(...values, 1);
+  const rowH = (h - 24) / labels.length;
+  const barH = Math.min(18, rowH * 0.55);
+  ctx.font = '12px system-ui, sans-serif';
+  labels.forEach((label, i) => {
+    const y = 12 + rowH * i + rowH / 2;
+    const w = ((width - 220) * values[i]) / max;
+    ctx.fillStyle = '#1c2423';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, 170, y);
+    ctx.fillStyle = color;
+    ctx.fillRect(178, y - barH / 2, Math.max(2, w), barH);
+    ctx.fillStyle = '#1c2423';
+    ctx.textAlign = 'left';
+    ctx.fillText(yFormat(values[i]), 182 + Math.max(2, w), y);
+  });
 }
