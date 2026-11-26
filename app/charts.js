@@ -51,19 +51,33 @@ export function lineChart({ labels, values, color = TEAL, height = 260, width = 
 }
 
 // Horizontal bar chart with value labels; bars sorted as given.
+// Values below zero (deflation) are drawn in red to the left of a zero line,
+// so a negative bar can never be mistaken for a small positive one.
 export function barChart({ items, color = TEAL, height = null, width = 640, valueSuffix = '' }) {
+  const NEG = '#b3261e';
   const rowH = 34, padL = 8, padT = 8, padB = 8;
   const labelW = 210, valueW = 64;
   const h = height ?? (padT + padB + items.length * rowH);
-  const max = Math.max(...items.map((it) => it.value));
+  const minV = Math.min(0, ...items.map((it) => it.value));
+  const maxV = Math.max(0, ...items.map((it) => it.value));
+  const span = (maxV - minV) || 1;
   const barMax = width - padL - labelW - valueW - 10;
+  // Zero line: at the left edge when every value is positive, so positive-only
+  // charts render exactly as before.
+  const zeroX = padL + labelW + ((-minV) / span) * barMax;
   let rows = '';
+  if (minV < 0) {
+    rows += `<line x1="${zeroX}" y1="${padT}" x2="${zeroX}" y2="${h - padB}" stroke="${MUTED}" stroke-width="1"/>`;
+  }
   items.forEach((it, i) => {
     const y = padT + i * rowH;
-    const bw = Math.max(2, (it.value / max) * barMax);
+    const bw = Math.max(2, (Math.abs(it.value) / span) * barMax);
+    const neg = it.value < 0;
+    const bx = neg ? zeroX - bw : zeroX;
+    const lx = neg ? zeroX + 8 : bx + bw + 8;
     rows += `<text x="${padL}" y="${y + 19}" font-size="12" fill="${NAVY}">${esc(it.label)}</text>` +
-      `<rect x="${padL + labelW}" y="${y + 8}" width="${bw}" height="16" rx="3" fill="${it.color || color}"/>` +
-      `<text x="${padL + labelW + bw + 8}" y="${y + 21}" font-size="12" font-weight="700" fill="${NAVY}">${fmt(it.value)}${valueSuffix}</text>`;
+      `<rect x="${bx}" y="${y + 8}" width="${bw}" height="16" rx="3" fill="${neg ? (it.color || NEG) : (it.color || color)}"/>` +
+      `<text x="${lx}" y="${y + 21}" font-size="12" font-weight="700" fill="${NAVY}">${fmt(it.value)}${valueSuffix}</text>`;
   });
   return `<svg class="chart" viewBox="0 0 ${width} ${h}" width="${width}" height="${h}" role="img" aria-label="Grafik batang">${rows}</svg>`;
 }

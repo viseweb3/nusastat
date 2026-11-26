@@ -210,7 +210,8 @@ export function hargaView() {
     <h2>Inflasi menurut kelompok pengeluaran <span class="unit">· Des 2024, y-on-y</span></h2>
     <div class="chart-wrap">${barChart({ items: [...CPI_GROUPS].sort((a, b) => b.value - a.value).map((c) => ({ label: c.name, value: c.value })), valueSuffix: '%' })}</div>
     <p class="muted">Kelompok informasi, komunikasi &amp; jasa keuangan mencatat deflasi (-0,92%) karena penurunan tarif
-    komunikasi; perawatan pribadi mencatat inflasi tertinggi (2,85%), didorong harga emas perhiasan.</p>
+    komunikasi — digambar merah ke kiri dari garis nol; perawatan pribadi mencatat inflasi tertinggi (2,85%),
+    didorong harga emas perhiasan.</p>
   </section>
   <section class="section">
     <h2>Apa artinya bagi daya beli?</h2>
